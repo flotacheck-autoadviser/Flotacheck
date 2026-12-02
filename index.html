@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlotaCheck – Mantenimiento vehicular</title>
+<script src="config.js"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{--bg:#f7f8fa;--sf:#fff;--tx:#0f1115;--mu:#6b7280;--bd:#e8eaee;--ac:#1e6fff;--c0:#16a34a;--c1:#d97706;--c2:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0a0c;--sf:#121317;--tx:#f2f3f5;--mu:#8b93a1;--bd:#23262d;--ac:#4d8dff}}
+:root[data-theme=dark]{--bg:#0a0a0c;--sf:#121317;--tx:#f2f3f5;--mu:#8b93a1;--bd:#23262d;--ac:#4d8dff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+.app{display:flex;min-height:100vh}
+nav{width:224px;background:var(--sf);border-right:1px solid var(--bd);color:var(--mu);padding:14px 10px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+nav .lg{width:100%;max-width:150px;margin:0 auto 14px;display:block;border-radius:22%}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;display:block;box-sizing:border-box}
+nav button:hover{background:var(--bg);color:var(--tx)}nav button.on{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);font-weight:600}nav button:focus-visible{outline:2px solid var(--ac)}
+main{flex:1;min-width:0;padding:18px}
+h2{margin:0 0 12px;font-size:22px}h3{margin:14px 0 6px;font-size:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.k{font-size:26px;font-weight:700}.l,.mu{color:var(--mu);font-size:13px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:600;font-size:12px;text-transform:uppercase}
+.bar{height:8px;background:var(--bd);border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px}
+.b{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.b0{background:var(--c0)}.b1{background:var(--c1)}.b2{background:var(--c2)}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);max-width:100%;box-sizing:border-box}
+.btn{font:inherit;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}.btn.d{color:var(--c2)}.btn.s{padding:4px 9px;font-size:13px}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--sf);color:var(--tx);width:min(580px,94vw);padding:18px}
+dialog::backdrop{background:#0008}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fg label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mu)}.fg .w{grid-column:1/-1}
+.er{color:var(--c2);font-size:13px;min-height:18px}
+.al{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px;flex-wrap:wrap}
+#ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#111;color:#fff;padding:8px 14px;border-radius:8px;z-index:9}
+@media(max-width:820px){.app{flex-direction:column}nav{width:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}nav .lg{width:36px;margin:0 6px 0 0;flex-shrink:0}nav button{white-space:nowrap}.sp{display:none}}
+</style></head><body>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+<dialog id="dlg"></dialog><div id="ts" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+const CFG=window.FLOTA||{},BE=!!(CFG.url&&CFG.key);
+const CFGMISS=!BE&&(()=>{try{return !!localStorage.getItem('flota.sess')}catch(e){return false}})();
+const K='flotacheck.v2',DAY=864e5,$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T0=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+const f2=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const off=n=>f2(new Date(T0().getTime()+n*DAY)),pd=s=>new Date(s+'T00:00:00');
+const addM=(s,m)=>{const d=pd(s);d.setMonth(d.getMonth()+m);return f2(d)};
+const dto=s=>Math.round((pd(s)-T0())/DAY);
+const N=n=>(+n||0).toLocaleString('es-CO'),M=n=>'$'+N(Math.round(n)),uid=()=>Math.random().toString(36).slice(2,9);
+const SL=['Al día','Próximo','Vencido'],SM={'Disponible':0,'En mantenimiento':1,'Fuera de servicio':2,'Finalizada':0,'En proceso':1,'Pendiente':2};
+const NK=['km','lastKm','instKm','cost','intKm','lifeKm'];
+const S={
+vehicles:{t:'Vehículos',one:'vehículo',cols:['plate','model','driver','lastDate','km','status'],f:[['plate','Placa','text',1],['model','Modelo (marca, línea y año)','text',1],['lastDate','Fecha del último mantenimiento','date',1],['km','Kilometraje actual','num',1],['driver','Conductor (recibe los avisos)','text'],['driverEmail','Correo del conductor (para avisos en su celular)','text'],['status','Estado','sel',1,['Disponible','En mantenimiento','Fuera de servicio']]]},
+preventive:{t:'Mantenimiento preventivo',one:'mantenimiento',cols:['vid','type','lastKm','_nextKm','_nextDate','_st'],f:[['vid','Vehículo','veh',1],['type','Tipo de mantenimiento','sel',1,['Cambio de aceite','Filtros','Frenos','Alineación y balanceo','Revisión general','Otro']],['lastDate','Fecha del último mantenimiento','date',1],['lastKm','Km del último mantenimiento','num',1],['intKm','Intervalo recomendado (km)','num',1],['intMo','Intervalo (meses)','num',1],['parts','Componentes revisados','text'],['prov','Responsable / proveedor','prov'],['cost','Costo','num'],['notes','Observaciones','area']]},
+repairs:{t:'Reparaciones',one:'reparación',cols:['vid','dateIn','desc','_total','prov','status'],f:[['vid','Vehículo','veh',1],['dateIn','Fecha de ingreso al taller','date',1],['desc','Descripción de la avería','text',1],['diag','Diagnóstico','text'],['work','Reparación realizada','text'],['parts','Repuestos utilizados','text'],['labor','Costo mano de obra','num'],['partsCost','Costo repuestos','num'],['prov','Taller / proveedor','prov'],['dateOut','Fecha de finalización','date'],['km','Kilometraje de la reparación','num'],['status','Estado','sel',1,['Pendiente','En proceso','Finalizada']]]},
+parts:{t:'Repuestos y vida útil',one:'repuesto',cols:['vid','name','brand','_replaceKm','_dueDate','_life','_st'],f:[['vid','Vehículo','veh',1],['name','Componente','sel',1,['Batería','Llantas','Frenos','Filtros','Aceite','Correas','Amortiguadores','Embrague','Componente eléctrico','Componente electromecánico','Componente mecánico']],['brand','Marca','text'],['prov','Proveedor','prov'],['instDate','Fecha de instalación','date',1],['instKm','Km de instalación','num',1],['lifeKm','Vida útil (km)','num',1],['lifeMo','Vida útil (meses)','num',1],['cost','Costo de adquisición','num'],['notes','Observaciones','area']]},
+providers:{t:'Proveedores y talleres',one:'proveedor',cols:['name','contact','phone','spec','_jobs'],f:[['name','Nombre','text',1],['contact','Contacto','text'],['phone','Teléfono','text'],['addr','Dirección','text'],['spec','Especialidad','text'],['supplies','Repuestos o servicios','area']]}};
+const LB={_nextKm:'Próx. km',_nextDate:'Próx. fecha',_st:'Estado',_replaceKm:'Reemplazo km',_dueDate:'Vence',_life:'Vida útil',_total:'Costo total',_jobs:'Trabajos'};
+const NAV=[['dash','Panel'],['vehicles','Vehículos'],['preventive','Preventivo'],['repairs','Reparaciones'],['parts','Repuestos'],['providers','Proveedores'],['alerts','Alertas'],['notices','Avisos'],['driver','Vista conductor'],['hist','Historial y reportes']];
+function seed(){return{notices:[],
+vehicles:[{id:'v1',plate:'SZB421',model:'Chevrolet NHR 2019',km:86500,lastDate:off(-150),driver:'Carlos Gómez',status:'Disponible'},
+{id:'v2',plate:'TLM870',model:'Renault Duster 2021',km:48200,lastDate:off(-60),driver:'Ana Ruiz',status:'Disponible'},
+{id:'v3',plate:'WKP305',model:'Hino 300 2017',km:154900,lastDate:off(-90),driver:'Carlos Gómez',status:'En mantenimiento'}],
+providers:[{id:'p1',name:'Taller El Pistón',contact:'Jorge Pardo',phone:'3001234567',addr:'Cra 15 # 30-20',spec:'Mecánica general',supplies:'Frenos, suspensión'},
+{id:'p2',name:'Lubricentro Rápido',contact:'Marta Díaz',phone:'3109876543',addr:'Av. 68 # 12-45',spec:'Lubricación',supplies:'Aceites y filtros'}],
+preventive:[{id:'m1',vid:'v1',type:'Cambio de aceite',lastDate:off(-150),lastKm:81800,intKm:5000,intMo:6,parts:'Aceite 15W40, filtro',prov:'p2',cost:180000,notes:''},
+{id:'m2',vid:'v2',type:'Cambio de aceite',lastDate:off(-60),lastKm:45000,intKm:10000,intMo:6,parts:'Aceite sintético, filtro',prov:'p2',cost:220000,notes:''},
+{id:'m3',vid:'v3',type:'Frenos',lastDate:off(-400),lastKm:140000,intKm:12000,intMo:12,parts:'Pastillas, discos',prov:'p1',cost:650000,notes:''},
+{id:'m4',vid:'v3',type:'Cambio de aceite',lastDate:off(-90),lastKm:148000,intKm:5000,intMo:6,parts:'',prov:'p2',cost:190000,notes:''}],
+repairs:[{id:'r1',vid:'v3',dateIn:off(-20),desc:'Ruido en suspensión delantera',diag:'Amortiguadores desgastados',work:'',parts:'Amortiguadores x2',labor:150000,partsCost:480000,prov:'p1',dateOut:'',km:154000,status:'En proceso'},
+{id:'r2',vid:'v1',dateIn:off(-70),desc:'Falla en alternador',diag:'Alternador dañado',work:'Cambio de alternador',parts:'Alternador',labor:120000,partsCost:520000,prov:'p1',dateOut:off(-68),km:83000,status:'Finalizada'}],
+parts:[{id:'a1',vid:'v1',name:'Batería',brand:'MAC',prov:'p1',instDate:off(-500),instKm:70000,lifeKm:60000,lifeMo:24,cost:380000,notes:''},
+{id:'a2',vid:'v2',name:'Llantas',brand:'Michelin',prov:'',instDate:off(-300),instKm:38000,lifeKm:50000,lifeMo:48,cost:1600000,notes:''},
+{id:'a3',vid:'v3',name:'Correas',brand:'Gates',prov:'p1',instDate:off(-700),instKm:130000,lifeKm:25000,lifeMo:24,cost:90000,notes:''}]}}
+let DB,ui={v:'dash',q:'',vf:'',sf:''};
+try{DB=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!DB||!DB.vehicles)DB=seed();
+DB.notices=DB.notices||[];
+const DB0=()=>({notices:[],vehicles:[],providers:[],preventive:[],repairs:[],parts:[]});
+function okSess(s){return !!s&&typeof s==='object'&&typeof s.at==='string'&&!!s.at&&typeof s.rt==='string'&&!!s.rt&&typeof s.id==='string'&&!!s.id&&typeof s.exp==='number'&&isFinite(s.exp)}
+let SS=null,SV={notices:[]},AUTHMSG='';
+if(BE){DB=DB0();let raw=null;try{raw=localStorage.getItem('flota.sess')}catch(e){}
+ if(raw){try{const t=JSON.parse(raw);if(!okSess(t))throw 0;t.email=String(t.email||'').toLowerCase();SS=t}catch(e){SS=null;AUTHMSG='La sesión guardada no es válida. Inicia sesión de nuevo.';try{localStorage.removeItem('flota.sess')}catch(_){}}}}
+const save=()=>{if(!BE){try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){}return}if(SS){clearTimeout(save.h);save.h=setTimeout(push,700)}};
+const push=async()=>{if(BE&&(!SS||!SV.ok))return;try{await api('/rest/v1/fleet?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:SS.id,data:DB,updated_at:new Date().toISOString()})})}catch(e){if(e!==0)toast('No se pudo sincronizar con el servidor.')}};
+const veh=id=>DB.vehicles.find(v=>v.id===id),plate=id=>(veh(id)||{}).plate||'—',pn=id=>(DB.providers.find(p=>p.id===id)||{}).name||'—';
+const toast=m=>{const t=$('#ts');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
+function kd(v,nk,nd){let s=0,w=[];
+ if(v){const r=nk-v.km;if(r<=0){s=2;w.push('Vencido por '+N(-r)+' km')}else if(r<=1000){s=1;w.push('Faltan '+N(r)+' km')}}
+ const d=dto(nd);if(d<0){s=2;w.push('Vencido hace '+(-d)+' d')}else if(d<=30){s=Math.max(s,1);w.push('Faltan '+d+' d')}
+ return{s,w:w.join(' · ')||'Al día'}}
+function calc(e,r){const v=veh(r.vid);
+ if(e==='preventive'){const nk=+r.lastKm+ +r.intKm,nd=addM(r.lastDate,+r.intMo);return{nk,nd,...kd(v,nk,nd)}}
+ const nk=+r.instKm+ +r.lifeKm,nd=addM(r.instDate,+r.lifeMo);
+ const life=Math.max(0,Math.min(100,Math.round(Math.min((nk-(v?v.km:0))/(+r.lifeKm||1),dto(nd)/((+r.lifeMo||1)*30.4))*100)));
+ return{nk,nd,life,...kd(v,nk,nd)}}
+const rs=r=>r.status==='Finalizada'?0:dto(r.dateIn)<-15?2:1;
+const stat=(e,r)=>e==='preventive'||e==='parts'?SL[calc(e,r).s]:r.status;
+function alerts(){const a=[];
+ DB.preventive.forEach(r=>{const c=calc('preventive',r);if(c.s)a.push({s:c.s,vid:r.vid,k:'Preventivo',t:r.type+' – '+c.w,key:'m'+r.id+c.s+c.nk+c.nd})});
+ DB.parts.forEach(r=>{const c=calc('parts',r);if(c.s)a.push({s:c.s,vid:r.vid,k:'Repuesto',t:r.name+' – '+c.w,key:'a'+r.id+c.s+c.nk+c.nd})});
+ DB.repairs.forEach(r=>{if(r.status!=='Finalizada')a.push({s:rs(r),vid:r.vid,k:'Reparación',t:r.desc+' ('+r.status+', '+(-dto(r.dateIn))+' d)'})});
+ DB.vehicles.forEach(v=>{if(v.rtm){const d=dto(v.rtm);if(d<=30)a.push({s:d<0?2:1,vid:v.id,k:'Revisión técnica',t:d<0?'Vencida hace '+(-d)+' d':'Vence en '+d+' d'})}
+  if(v.status==='Fuera de servicio')a.push({s:2,vid:v.id,k:'Estado',t:'Fuera de servicio'})});
+ return a.sort((x,y)=>y.s-x.s)}
+function hist(vid){const h=[],ok=r=>!vid||r.vid===vid;
+ DB.preventive.filter(ok).forEach(r=>h.push({d:r.lastDate,vid:r.vid,k:'Preventivo',t:r.type,km:r.lastKm,c:+r.cost||0,p:r.prov}));
+ DB.repairs.filter(ok).forEach(r=>h.push({d:r.dateIn,vid:r.vid,k:'Correctivo',t:r.desc,km:r.km,c:(+r.labor||0)+(+r.partsCost||0),p:r.prov}));
+ DB.parts.filter(ok).forEach(r=>h.push({d:r.instDate,vid:r.vid,k:'Repuesto',t:r.name+' '+(r.brand||''),km:r.instKm,c:+r.cost||0,p:r.prov}));
+ return h.sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')))}
+const card=(k,l,c)=>`<div class="card"><div class="k"${c?` style="color:var(--c${c})"`:''}>${k}</div><div class="l">${l}</div></div>`;
+const alr=a=>`<div class="al"><span class="b b${a.s}">${a.s>1?'Urgente':'Próximo'}</span><b>${esc(plate(a.vid))}</b><span>${esc(a.k)}: ${esc(a.t)}</span></div>`;
+function dash(){const V=DB.vehicles,A=alerts(),urg=new Set(A.filter(a=>a.s===2).map(a=>a.vid)).size;
+ const cp=e=>DB[e].map(r=>calc(e,r).s);
+ const mo=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mo.push(f2(d).slice(0,7))}
+ const H=hist(''),tot=mo.map(m=>H.filter(h=>String(h.d||'').slice(0,7)===m).reduce((s,h)=>s+h.c,0)),mx=Math.max(...tot,1);
+ const svg='<svg viewBox="0 0 300 130" style="width:100%">'+tot.map((t,i)=>{const h=t/mx*80;return `<rect x="${i*50+10}" y="${100-h}" width="32" height="${h}" rx="4" style="fill:var(--ac)"/><text x="${i*50+26}" y="116" font-size="10" text-anchor="middle" style="fill:var(--mu)">${mo[i].slice(5)}/${mo[i].slice(2,4)}</text>`+(t?`<text x="${i*50+26}" y="${96-h}" font-size="9" text-anchor="middle" style="fill:var(--tx)">${Math.round(t/1000)}k</text>`:'')}).join('')+'</svg>';
+ const oil=DB.preventive.filter(r=>/aceite/i.test(r.type)).map(r=>({r,c:calc('preventive',r)})).sort((a,b)=>a.c.nk-(veh(a.r.vid)||{km:0}).km-(b.c.nk-(veh(b.r.vid)||{km:0}).km));
+ return `<h2>Panel principal</h2><div class="grid">${card(V.length,'Vehículos registrados')}${card(V.filter(v=>v.status==='Disponible').length,'Disponibles','0')}${card(V.filter(v=>v.status==='Fuera de servicio').length,'Fuera de servicio','2')}${card(cp('preventive').filter(s=>s===1).length,'Preventivos próximos','1')}${card(cp('preventive').filter(s=>s===2).length,'Preventivos vencidos','2')}${card(DB.repairs.filter(r=>r.status!=='Finalizada').length,'Reparaciones pendientes','1')}${card(urg,'Vehículos con atención urgente','2')}${card(cp('parts').filter(s=>s>0).length,'Repuestos por reemplazar','1')}</div>
+<div class="two"><div class="card"><h3 style="margin-top:0">Alertas</h3>${A.slice(0,8).map(alr).join('')||'<p class="mu">Todo al día.</p>'}</div>
+<div class="card"><h3 style="margin-top:0">Costos por mes (últimos 6)</h3>${svg}</div>
+<div class="card"><h3 style="margin-top:0">Próximos cambios de aceite</h3>${oil.map(({r,c})=>`<div class="al"><span class="b b${c.s}">${esc(c.w)}</span><b>${esc(plate(r.vid))}</b><span>a los ${N(c.nk)} km · ${c.nd}</span></div>`).join('')||'<p class="mu">Sin registros.</p>'}</div>
+<div class="card"><h3 style="margin-top:0">Historial reciente</h3>${H.slice(0,6).map(h=>`<div class="al"><span class="mu">${h.d}</span><b>${esc(plate(h.vid))}</b><span>${h.k}: ${esc(h.t)}</span></div>`).join('')||'<p class="mu">Sin registros.</p>'}</div></div>`}
+const alv=()=>`<h2>Alertas</h2><div class="card">${alerts().map(alr).join('')||'<p class="mu">Todo al día.</p>'}</div>`;
+const vsel=(id,x)=>`<select id="${id}"><option value="">${id==='hv'?'Toda la flota':id==='nv'?'Elige un vehículo':'Todos los vehículos'}</option>${DB.vehicles.map(v=>`<option value="${v.id}"${x===v.id?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>`;
+function hv(){const H=hist(ui.vf),v=veh(ui.vf),tot=H.reduce((a,h)=>a+h.c,0);
+ return `<h2>Historial y reportes</h2><div class="tb">${vsel('hv',ui.vf)}<button class="btn p" data-act="csv">Reporte Excel (CSV)</button><button class="btn p" data-act="pdf">Reporte PDF</button></div><div class="grid">${card(M(tot),'Costos acumulados')}${card(H.length,'Intervenciones')}${v?card(N(v.km)+' km','Kilometraje actual'):card(DB.vehicles.length,'Vehículos')}${card(new Set(H.map(h=>h.p).filter(Boolean)).size,'Proveedores involucrados')}</div><div class="card tw"><table><tr><th>Fecha<th>Vehículo<th>Tipo<th>Detalle<th>Km<th>Costo<th>Proveedor</tr>${H.map(h=>`<tr><td>${h.d}<td>${esc(plate(h.vid))}<td>${h.k}<td>${esc(h.t)}<td>${N(h.km)}<td>${M(h.c)}<td>${esc(pn(h.p))}`).join('')||'<tr><td colspan="7" class="mu">Sin intervenciones.'}</table></div>`}
+function cell(e,r,k){const c=k[0]==='_'&&k!=='_total'&&k!=='_jobs'?calc(e,r):0;
+ if(k==='vid'){const v=veh(r.vid);return v?esc(v.plate+' · '+v.model):'—'}
+ if(k==='prov')return esc(pn(r.prov));
+ if(k==='_nextKm'||k==='_replaceKm')return N(c.nk);
+ if(k==='_nextDate'||k==='_dueDate')return c.nd;
+ if(k==='_st')return `<span class="b b${c.s}">${esc(c.w)}</span>`;
+ if(k==='_life')return `<div class="bar"><i style="width:${c.life}%;background:var(--c${c.life<15?2:c.life<35?1:0})"></i></div>${c.life}%`;
+ if(k==='_total')return M((+r.labor||0)+(+r.partsCost||0));
+ if(k==='_jobs')return ['preventive','repairs','parts'].reduce((n,x)=>n+DB[x].filter(y=>y.prov===r.id).length,0);
+ if(k==='status')return `<span class="b b${SM[r.status]}">${esc(r.status)}</span>`;
+ return NK.includes(k)?N(r[k]):esc(r[k])}
+function list(e){const s=S[e],q=ui.q.toLowerCase(),hasV=['preventive','repairs','parts'].includes(e);
+ const so=e==='preventive'||e==='parts'?SL:((s.f.find(f=>f[0]==='status')||[])[4]||[]);
+ const rows=DB[e].filter(r=>(!ui.vf||r.vid===ui.vf)&&(!ui.sf||stat(e,r)===ui.sf)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
+ const lab=k=>LB[k]||s.f.find(f=>f[0]===k)[1];
+ return `<h2>${s.t}</h2><div class="tb"><input id="q" placeholder="Buscar…" value="${esc(ui.q)}">${hasV?vsel('vf',ui.vf):''}${so.length?`<select id="sf"><option value="">Todos los estados</option>${so.map(x=>`<option${ui.sf===x?' selected':''}>${x}</option>`).join('')}</select>`:''}<button class="btn p" data-act="new">+ Nuevo ${s.one}</button><button class="btn" data-act="csv">Exportar CSV</button><button class="btn" data-act="pdf">Exportar PDF</button></div><div class="card tw"><table><tr>${s.cols.map(k=>`<th>${lab(k)}`).join('')}<th></tr>${rows.map(r=>`<tr>${s.cols.map(k=>`<td>${cell(e,r,k)}`).join('')}<td>${e==='vehicles'?`<button class="btn s" data-hist="${r.id}">Historial</button> `:''}<button class="btn s" data-ed="${r.id}">Editar</button> <button class="btn s d" data-del="${r.id}">Eliminar</button>`).join('')||`<tr><td colspan="${s.cols.length+1}" class="mu">Sin registros.`}</table></div>`}
+const tf=t=>new Date(t).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'});
+const NA=()=>BE?SV.notices:DB.notices,NT=()=>BE?SV.notices.filter(n=>n.owner===SS.id):DB.notices,SENT=new Set();
+const bn=(p,t)=>{try{if(Notification.permission==='granted')new Notification('FlotaCheck · '+p,{body:t})}catch(e){}};
+function notify(v,txt,key){SENT.add(key);const n={id:uid(),vid:v.id,plate:v.plate,to:v.driver||'Sin conductor',ts:Date.now(),txt,key,read:false};
+ if(BE){if(v.driverEmail)api('/rest/v1/notices?on_conflict=owner,key',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({driver_email:v.driverEmail,driver_name:n.to,vid:v.id,plate:v.plate,txt,ts:n.ts,key})}).then(pullN).catch(()=>toast('No se pudo enviar el aviso.'))}
+ else{DB.notices.push(n);bn(v.plate,txt)}}
+function mark(id){const n=NA().find(x=>x.id===id);if(n)n.read=true;if(BE)api('/rest/v1/notices?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:'{"read":true}'}).catch(()=>{});else save()}
+function delN(id){if(BE){SV.notices=SV.notices.filter(n=>n.id!==id);api('/rest/v1/notices?id=eq.'+id,{method:'DELETE'}).catch(()=>{})}else{DB.notices=DB.notices.filter(n=>n.id!==id);save()}}
+function sync(){if(BE&&!SV.init)return;let n=0;
+ alerts().filter(a=>a.key&&!SENT.has(a.key)&&!NT().some(x=>x.key===a.key)).forEach(a=>{const v=veh(a.vid);if(!v||(BE&&!v.driverEmail))return;
+  notify(v,(v.driver?'Hola '+v.driver+', tu':'Tu')+' vehículo '+v.plate+(a.s>1?' tiene un mantenimiento vencido: ':' tiene un mantenimiento próximo: ')+a.t+'.',a.key);n++});
+ if(n){if(!BE)save();toast(n+' aviso(s) de mantenimiento enviados a los conductores.')}}
+const nl=ns=>ns.map(n=>`<div class="al"><span class="b b${n.read?0:1}">${n.read?'Leído':'Nuevo'}</span><span class="mu">${tf(n.ts)}</span><b>${esc(n.plate||plate(n.vid))}</b><span>${esc(n.txt)}</span>${n.read?'':`<button class="btn s" data-read="${n.id}">Marcar leído</button>`}</div>`).join('')||'<p class="mu">Sin avisos.</p>';
+function nv(){const ns=[...NT()].sort((a,b)=>b.ts-a.ts);
+ return `<h2>Avisos a conductores</h2><div class="card" style="margin-bottom:12px"><div class="tb" style="margin:0">${vsel('nv','')}<input id="nm" placeholder="Mensaje (opcional)" style="flex:1;min-width:200px"><button class="btn p" data-act="send">Enviar aviso al conductor</button></div><p class="mu" style="margin:8px 0 0">Los avisos por mantenimiento próximo o vencido se envían solos${BE?' al correo de cada conductor (debe tener cuenta)':''}. Aquí puedes enviar uno manual.</p></div><div class="card tw"><table><tr><th>Fecha<th>Conductor<th>Vehículo<th>Mensaje<th>Estado<th></tr>${ns.map(n=>`<tr><td>${tf(n.ts)}<td>${esc(n.to)}<td>${esc(n.plate||plate(n.vid))}<td style="white-space:normal">${esc(n.txt)}<td><span class="b b${n.read?0:1}">${n.read?'Leído':'Enviado'}</span><td><button class="btn s d" data-nd="${n.id}">Eliminar</button>`).join('')||'<tr><td colspan="6" class="mu">Sin avisos.'}</table></div>`}
+function drv(){if(BE)return `<h2>Mis avisos</h2><div class="tb"><button class="btn" data-act="perm">Activar avisos del navegador</button></div><div class="card">${nl(SV.notices.filter(n=>n.driver_email===SS.email).sort((a,b)=>b.ts-a.ts))}</div>`;
+ const ds=[...new Set(DB.vehicles.map(v=>v.driver).filter(Boolean))],me=ds.includes(ui.dr)?ui.dr:ds[0]||'',mv=DB.vehicles.filter(v=>v.driver===me).map(v=>v.id),ns=DB.notices.filter(n=>n.to===me).sort((a,b)=>b.ts-a.ts);
+ return `<h2>Vista del conductor</h2><div class="tb"><select id="dr">${ds.map(d=>`<option${d===me?' selected':''}>${esc(d)}</option>`).join('')}</select><button class="btn" data-act="perm">Activar avisos del navegador</button></div>${ds.length?'':'<p class="mu">Asigna un conductor a un vehículo para ver sus avisos.</p>'}<div class="two"><div class="card"><h3 style="margin-top:0">Mis mantenimientos</h3>${DB.preventive.filter(r=>mv.includes(r.vid)).map(r=>{const c=calc('preventive',r);return `<div class="al"><span class="b b${c.s}">${esc(c.w)}</span><b>${esc(plate(r.vid))}</b><span>${esc(r.type)}: a los ${N(c.nk)} km o el ${c.nd}</span></div>`}).join('')||'<p class="mu">Sin mantenimientos.</p>'}</div><div class="card"><h3 style="margin-top:0">Mis avisos</h3>${nl(ns)}</div></div>`}
+const TMO=15000;
+async function http(u,o,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||TMO);
+ try{const r=await fetch(u,{...o,signal:c.signal});return{ok:r.ok,status:r.status,text:await r.text()}}
+ catch(e){throw e&&e.name==='AbortError'?new Error('timeout'):e}finally{clearTimeout(t)}}
+function setSess(j){const u=(j&&j.user)||{},p=SS||{},n={at:j&&j.access_token,rt:(j&&j.refresh_token)||p.rt,exp:Date.now()/1e3+(+(j&&j.expires_in)||3600),id:u.id||p.id,email:String(u.email||p.email||'').toLowerCase()};
+ if(!okSess(n))throw new Error('Sesión inválida');SS=n;try{localStorage.setItem('flota.sess',JSON.stringify(SS))}catch(e){}}
+function out(m){clearInterval(boot.t);boot.t=0;try{$('#dlg').close()}catch(e){}try{localStorage.removeItem('flota.sess')}catch(e){}SS=null;SV={notices:[]};DB=DB0();authView(typeof m==='string'?m:'')}
+let RF=null;const EXPMSG='Tu sesión expiró. Inicia sesión de nuevo.';
+async function refresh(){const r=await http(CFG.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SS.rt})});
+ if(!r.ok){if(r.status===400||r.status===401||r.status===403)return false;throw Object.assign(new Error('HTTP '+r.status),{status:r.status})}
+ let j;try{j=JSON.parse(r.text)}catch(e){throw new Error('Respuesta inválida al renovar la sesión')}
+ setSess(j);return true}
+const refreshOnce=()=>RF||(RF=refresh().finally(()=>{RF=null}));
+async function api(p,o={},retry){o={...o};const tm=o.tmo;delete o.tmo;if(!SS)throw new Error('Sin sesión');
+ if(SS.exp-60<Date.now()/1e3){if(!await refreshOnce()){out(EXPMSG);throw 0}}
+ const r=await http(CFG.url+p,{...o,headers:{apikey:CFG.key,Authorization:'Bearer '+SS.at,'Content-Type':'application/json',...o.headers}},tm);
+ if(r.status===401){if(!retry&&await refreshOnce())return api(p,{...o,tmo:tm},1);out(EXPMSG);throw 0}
+ if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status,body:r.text});
+ return r.text?JSON.parse(r.text):null}
+function authView(m){$('#nav').innerHTML='<img class="lg" src="assets/logo.png" alt="FlotaCheck">';
+ $('#main').innerHTML=`<div class="card" style="max-width:380px;margin:40px auto"><h2>Bienvenido</h2><div class="fg" style="grid-template-columns:1fr"><label>Correo<input id="em" type="email" autocomplete="username"></label><label>Contraseña<input id="pw" type="password" autocomplete="current-password"></label></div><p class="er" id="ae">${esc(m||'')}</p><div class="tb"><button class="btn p" data-act="login">Ingresar</button><button class="btn" data-act="signup">Crear cuenta</button></div></div>`}
+async function auth(k){const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value,e=m=>{const a=$('#ae');if(a)a.textContent=m};
+ if(!/^\S+@\S+\.\S+$/.test(em)||pw.length<6)return e('Escribe un correo válido y una contraseña de mínimo 6 caracteres.');
+ try{const r=await http(CFG.url+(k==='login'?'/auth/v1/token?grant_type=password':'/auth/v1/signup'),{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});
+  let j={};try{j=JSON.parse(r.text)||{}}catch(_){}
+  if(!r.ok)return e(j.msg||j.error_description||(r.status>=500?'El servidor no está disponible. Intenta de nuevo.':'No se pudo continuar.'));
+  if(!j.access_token)return e('Cuenta creada. Confirma tu correo y luego ingresa.');
+  SS=null;setSess(j);await boot()}catch(x){e(x&&x.message==='timeout'?'El servidor tardó demasiado en responder. Intenta de nuevo.':'No hay conexión con el servidor.')}}
+async function pullN(){try{const r=await api('/rest/v1/notices?order=ts.desc&limit=300',{tmo:8000}),old=new Set(SV.notices.map(n=>n.id));SV.notices=(r||[]).map(x=>({...x,to:x.driver_name}));
+ if(SV.init)SV.notices.filter(n=>n.driver_email===SS.email&&!n.read&&!old.has(n.id)).forEach(n=>{bn(n.plate,n.txt);toast('Nuevo aviso: '+n.txt)});SV.init=1;
+ if(['notices','driver'].includes(ui.v)&&!$('#dlg').open&&document.activeElement.tagName!=='INPUT')render()}catch(e){}}
+const LOGO='<img class="lg" src="assets/logo.png" alt="FlotaCheck">';
+function loadView(){$('#nav').innerHTML=LOGO;$('#main').innerHTML='<div class="card" style="max-width:420px;margin:40px auto"><p class="mu" role="status">Cargando datos de la flota…</p></div>'}
+const emsg=x=>!x||!x.message?'No se pudieron recuperar los datos de la flota.':x.message==='timeout'?'El servidor tardó demasiado en responder.':(x instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(x.message))?'No hay conexión con el servidor.':'El servidor respondió con un error o con datos inesperados.';
+function errView(m,d){$('#nav').innerHTML=LOGO;
+ $('#main').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto" role="alert"><h2>No se pudo cargar la flota</h2><p>${esc(m)}</p><p class="mu">Tus datos no se han modificado. Revisa tu conexión e inténtalo de nuevo.</p>${d?`<p class="mu" style="font-size:12px">${esc(String(d).slice(0,160))}</p>`:''}<div class="tb"><button class="btn p" data-act="retry">Reintentar</button>${SS?'<button class="btn" data-act="relogin">Iniciar sesión de nuevo</button>':''}</div></div>`}
+function renderFail(e){$('#main').innerHTML=`<div class="card" style="max-width:480px;margin:40px auto" role="alert"><h2>No se pudo mostrar esta sección</h2><p class="mu">Ocurrió un error al dibujar la pantalla. Tus datos no se modificaron.</p><p class="mu" style="font-size:12px">${esc(String((e&&e.message)||e).slice(0,160))}</p><div class="tb"><button class="btn p" data-act="rerender">Reintentar</button><button class="btn" data-go="dash">Ir al panel</button></div></div>`}
+async function boot(){if(!BE)return render();if(!SS)return authView(AUTHMSG);
+ if(boot.busy)return;boot.busy=1;SV.ok=0;loadView();let ok=0;
+ try{const f=await api('/rest/v1/fleet?select=data&id=eq.'+encodeURIComponent(SS.id));
+  if(!Array.isArray(f))throw new Error('Respuesta inesperada del servidor');
+  const d=f[0]&&f[0].data;if(d!=null&&(typeof d!=='object'||Array.isArray(d)))throw new Error('Los datos de la flota tienen un formato inesperado');
+  const nd={...DB0(),...(d||{}),notices:[]};
+  for(const k of['vehicles','providers','preventive','repairs','parts']){if(nd[k]==null)nd[k]=[];else if(!Array.isArray(nd[k]))throw new Error('Los datos de la flota tienen un formato inesperado ('+k+')')}
+  DB=nd;SV.ok=1;await pullN();if(!SS)return;
+  if(!boot.t)boot.t=setInterval(pullN,30000);
+  if(!DB.vehicles.length&&SV.notices.some(n=>n.driver_email===SS.email))ui.v='driver';ok=1}
+ catch(x){if(x!==0)errView(emsg(x),x&&x.message!=='timeout'?x.message:'')}
+ finally{boot.busy=0}
+ if(ok)render()}
+function render(){if(BE&&!SS)return authView();try{sync()}catch(e){console.error('sync:',e)}let un=0;try{un=BE?SV.notices.filter(n=>n.driver_email===SS.email&&!n.read).length:DB.notices.filter(n=>!n.read).length}catch(e){}
+ $('#nav').innerHTML='<img class="lg" src="assets/logo.png" alt="FlotaCheck">'+NAV.map(([k,l])=>`<button data-go="${k}" class="${ui.v===k?'on':''}">${k==='notices'&&un?l+' ('+un+')':l}</button>`).join('')+'<span class="sp" style="flex:1"></span>'+(BE?'<button data-act="logout">Salir ('+esc(SS.email)+')</button>':'')+'<button data-act="demo">Restaurar demo</button><button data-act="wipe">Borrar todos los datos</button>';
+ try{$('#main').innerHTML=ui.v==='dash'?dash():ui.v==='alerts'?alv():ui.v==='notices'?nv():ui.v==='driver'?drv():ui.v==='hist'?hv():list(ui.v)}catch(e){console.error('view:',e);renderFail(e)}}
+const inp=(k,t,o,val,req)=>{const a=`name="${k}"`;
+ if(t==='area')return `<textarea ${a} rows="2">${esc(val)}</textarea>`;
+ if(t==='sel'||t==='veh'||t==='prov'){const op=t==='sel'?o.map(x=>[x,x]):t==='veh'?DB.vehicles.map(v=>[v.id,v.plate+' · '+v.model]):DB.providers.map(p=>[p.id,p.name]);
+  return `<select ${a}>${req?'':'<option value="">—</option>'}${op.map(([v,l])=>`<option value="${esc(v)}"${v==val?' selected':''}>${esc(l)}</option>`).join('')}</select>`}
+ return `<input ${a} type="${t==='num'?'number':t==='date'?'date':'text'}"${t==='num'?' min="0" step="any"':''} value="${esc(val)}">`};
+function form(e,id){const s=S[e],r=id?DB[e].find(x=>x.id===id):{};ui.ed={e,id};
+ $('#dlg').innerHTML=`<h3 style="margin-top:0">${id?'Editar':'Nuevo'} ${s.one}</h3><form id="fm" novalidate><div class="fg">${s.f.filter(f=>BE||f[0]!=='driverEmail').map(([k,l,t,req,o])=>`<label class="${t==='area'?'w':''}">${l}${req?' *':''}${inp(k,t,o,r[k]??'',req)}</label>`).join('')}</div><p class="er" id="er"></p><div class="tb"><button class="btn p">Guardar</button><button type="button" class="btn" data-act="close">Cancelar</button></div></form>`;
+ $('#dlg').showModal()}
+function ask(msg,fn){ui.fn=fn;$('#dlg').innerHTML=`<p>${esc(msg)}</p><div class="tb"><button class="btn d" data-act="yes">Confirmar</button><button class="btn" data-act="close">Cancelar</button></div>`;$('#dlg').showModal()}
+const cv=(e,r,f)=>f[2]==='veh'?plate(r[f[0]]):f[2]==='prov'?(r[f[0]]?pn(r[f[0]]):''):r[f[0]]??'';
+async function saveFile(name,data,type){try{const d=await window.claude?.use('downloads');
+  if(d)await d.save({filename:name,data});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click()}}
+ catch(e){if(!e||e.code!=='declined')toast('No se pudo guardar el archivo.')}}
+function tbl(){if(ui.v==='hist')return{n:'historial',t:'Historial y costos',r:[['Fecha','Vehículo','Tipo','Detalle','Km','Costo','Proveedor'],...hist(ui.vf).map(h=>[h.d,plate(h.vid),h.k,h.t,h.km,h.c,h.p?pn(h.p):''])]};
+ const s=S[ui.v];return{n:ui.v,t:s.t,r:[s.f.map(f=>f[1]),...DB[ui.v].map(r=>s.f.map(f=>cv(ui.v,r,f)))]}}
+async function exp(k){const x=tbl();
+ if(!k)return saveFile(x.n+'.csv','\ufeff'+x.r.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8');
+ const J=window.jspdf;if(!J)return toast('No se pudo cargar el generador de PDF (revisa tu conexión).');
+ const d=new J.jsPDF({orientation:x.r[0].length>6?'l':'p'});d.setFontSize(15);d.text('FlotaCheck - '+x.t,14,15);d.setFontSize(9);d.text(new Date().toLocaleDateString('es-CO'),14,21);
+ d.autoTable({startY:25,head:[x.r[0]],body:x.r.slice(1).map(r=>r.map(c=>String(c??''))),styles:{fontSize:8},headStyles:{fillColor:[30,111,255]}});
+ saveFile(x.n+'.pdf',d.output('blob'))}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-go],[data-act],[data-ed],[data-del],[data-hist],[data-read],[data-nd]');if(!b)return;const D=b.dataset,e=ui.v;
+ if(D.go)ui={v:D.go,q:'',vf:'',sf:''};
+ else if(D.hist)ui={v:'hist',q:'',vf:D.hist,sf:''};
+ else if(D.read)mark(D.read)
+ else if(D.nd)delN(D.nd)
+ else if(D.ed)return form(e,D.ed);
+ else if(D.del){const id=D.del;return ask('¿Eliminar este registro?'+(e==='vehicles'?' También se borrarán sus mantenimientos, reparaciones y repuestos.':''),()=>{
+  if(e==='vehicles')['preventive','repairs','parts'].forEach(k=>DB[k]=DB[k].filter(x=>x.vid!==id));
+  if(e==='providers')['preventive','repairs','parts'].forEach(k=>DB[k].forEach(x=>{if(x.prov===id)x.prov=''}));
+  DB[e]=DB[e].filter(x=>x.id!==id)})}
+ else switch(D.act){case'new':return form(e);case'close':return $('#dlg').close();case'csv':return exp();case'pdf':return exp(1);case'login':case'signup':return auth(D.act);case'logout':case'relogin':return out();case'retry':return CFGMISS?location.reload():boot();case'rerender':break;
+  case'send':{const v=veh($('#nv').value);if(!v)return toast('Elige un vehículo.');const a=alerts().find(x=>x.vid===v.id);notify(v,$('#nm').value.trim()||(a?`Tu vehículo ${v.plate} necesita atención: ${a.t}.`:`Recordatorio: mantén al día el mantenimiento de tu vehículo ${v.plate}.`),'m'+uid());save();toast(BE&&!v.driverEmail?'Este vehículo no tiene correo de conductor.':'Aviso enviado al conductor.');break}
+  case'perm':try{Notification.requestPermission().then(p=>toast(p==='granted'?'Avisos del navegador activados.':'El navegador no permitió los avisos.'))}catch(e){toast('Esta vista no admite avisos del navegador.')}return;
+  case'yes':ui.fn();save();$('#dlg').close();break;
+  case'demo':return ask('Se reemplazarán los datos actuales por los de demostración.',()=>{DB=seed()});
+  case'wipe':return ask('Se borrarán todos los datos de forma permanente.',()=>{DB={notices:[],vehicles:[],providers:[],preventive:[],repairs:[],parts:[]}})}
+ render()});
+document.addEventListener('input',ev=>{if(ev.target.id==='q'){ui.q=ev.target.value;render();const i=$('#q');i.focus();i.setSelectionRange(1e4,1e4)}});
+document.addEventListener('change',ev=>{const i=ev.target.id;if(i==='vf'||i==='sf'){ui[i]=ev.target.value;render()}if(i==='hv'){ui.vf=ev.target.value;render()}if(i==='dr'){ui.dr=ev.target.value;render()}});
+document.addEventListener('submit',ev=>{ev.preventDefault();const{e,id}=ui.ed,s=S[e],fd=new FormData(ev.target),r={},err=m=>{$('#er').textContent=m};
+ for(const[k,l,t,req]of s.f){let x=String(fd.get(k)??'').trim();
+  if(req&&!x)return err(t==='veh'?'Primero registra un vehículo.':l+' es obligatorio.');
+  if(t==='num'&&x!==''){if(isNaN(x)||+x<0)return err(l+' debe ser un número válido.');x=+x}
+  r[k]=x}
+ if(e==='vehicles'){r.plate=r.plate.toUpperCase().replace(/\s/g,'');if(!/^[A-Z0-9-]{5,8}$/.test(r.plate))return err('La placa no es válida.');if(DB.vehicles.some(v=>v.plate===r.plate&&v.id!==id))return err('Ya existe un vehículo con esa placa.');if(r.lastDate>off(0))return err('La fecha del último mantenimiento no puede ser futura.');r.driverEmail=(r.driverEmail||'').toLowerCase();if(r.driverEmail&&!/^\S+@\S+\.\S+$/.test(r.driverEmail))return err('El correo del conductor no es válido.')}
+ if(e==='preventive'&&!(r.intKm>0&&r.intMo>0))return err('Los intervalos deben ser mayores que cero.');
+ if(e==='parts'&&!(r.lifeKm>0&&r.lifeMo>0))return err('La vida útil debe ser mayor que cero.');
+ if(e==='repairs'){if(r.dateOut&&r.dateOut<r.dateIn)return err('La fecha de finalización no puede ser anterior al ingreso.');if(r.status==='Finalizada'&&!r.dateOut)r.dateOut=off(0)}
+ const kf={repairs:'km',preventive:'lastKm',parts:'instKm'}[e],v=veh(r.vid);if(kf&&v&&r[kf]>v.km)v.km=r[kf];
+ let rid=id;if(id)Object.assign(DB[e].find(x=>x.id===id),r);else DB[e].push({id:rid=uid(),...r});
+ if(e==='vehicles'){const p=DB.preventive.find(x=>x.auto&&x.vid===rid);if(p){if(p.lastDate!==r.lastDate){p.lastDate=r.lastDate;p.lastKm=r.km}}else if(!id)DB.preventive.push({id:uid(),auto:1,vid:rid,type:'Revisión general',lastDate:r.lastDate,lastKm:r.km,intKm:5000,intMo:6,parts:'',prov:'',cost:0,notes:'Creado al registrar el vehículo (cada 5.000 km o 6 meses)'})}
+ save();$('#dlg').close();render()});
+if(CFGMISS)errView('No se pudo cargar la configuración de conexión (config.js). Para no mostrar datos de demostración en lugar de los reales, la app espera a que cargue.','');
+else if(BE)boot().catch(x=>errView(emsg(x),x&&x.message));else{save();render()}
+</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body></html>
